@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<title>ماشین حساب اقساط</title>
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.css" rel="stylesheet" type="text/css" />
+<style>
+body {
+  font-family: 'Vazir', Tahoma, sans-serif;
+  direction: rtl;
+  background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 10px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* واترمارک متحرک با رنگ و اندازه متفاوت */
+.watermark {
+  position: absolute;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  animation: float 20s linear infinite;
+}
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(15px); }
+  100% { transform: translateY(0px); }
+}
+
+.card {
+  background: #fff;
+  padding: 30px;
+  border-radius: 20px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+  box-sizing: border-box;
+  transition: transform 0.3s ease;
+  position: relative;
+  z-index: 1;
+}
+.card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.25); }
+
+h2 { color:#333; margin-bottom:25px; font-size:1.6em; letter-spacing:1px; }
+label { display:block; margin:10px 0 5px; text-align:right; color:#555; font-size:14px; font-weight:500; }
+
+input {
+  width:100%; padding:14px; margin-bottom:18px;
+  border:2px solid #ddd; border-radius:12px;
+  font-size:15px; box-sizing:border-box; outline:none;
+  transition:0.3s all; box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+}
+input:focus { border-color:#4CAF50; box-shadow: inset 0 2px 5px rgba(0,0,0,0.1), 0 0 10px rgba(76,175,80,0.3); }
+
+button {
+  width:100%; padding:15px;
+  background: linear-gradient(45deg, #ff6a00, #ee0979);
+  color:white; border:none; border-radius:12px;
+  font-size:16px; cursor:pointer; transition:all 0.4s ease;
+  font-weight:bold; letter-spacing:0.5px; box-shadow:0 5px 15px rgba(0,0,0,0.2);
+}
+button:hover { transform: translateY(-3px); box-shadow:0 10px 25px rgba(0,0,0,0.3); background: linear-gradient(45deg, #ee0979, #ff6a00); }
+
+#result { margin-top:25px; font-size:18px; font-weight:bold; color:#2e7d32; word-wrap:break-word; }
+
+table { width:100%; border-collapse:collapse; margin-top:15px; }
+table, th, td { border:1px solid #ccc; }
+th, td { padding:8px; text-align:center; }
+
+@media (max-width: 400px){
+  .card { padding:25px; }
+  h2 { font-size:1.4em; }
+  input, button { font-size:14px; padding:12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- واترمارک‌های حرفه‌ای با پراکندگی تصادفی -->
+<div class="watermark" style="top:10%; left:10%; font-size:50px; color: rgba(0,0,0,0.03);">شرکت تعاونی امیرکبیر</div>
+<div class="watermark" style="top:25%; left:60%; font-size:70px; color: rgba(0,0,0,0.02);">شرکت تعاونی امیرکبیر</div>
+<div class="watermark" style="top:40%; left:30%; font-size:55px; color: rgba(0,0,0,0.025);">شرکت تعاونی امیرکبیر</div>
+<div class="watermark" style="top:55%; left:75%; font-size:65px; color: rgba(0,0,0,0.02);">شرکت تعاونی امیرکبیر</div>
+<div class="watermark" style="top:70%; left:40%; font-size:60px; color: rgba(0,0,0,0.03);">شرکت تعاونی امیرکبیر</div>
+<div class="watermark" style="top:85%; left:60%; font-size:50px; color: rgba(0,0,0,0.025);">شرکت تعاونی امیرکبیر</div>
+
+<div class="card">
+<h2>ماشین حساب اقساط</h2>
+
+<label>مبلغ وام (تومان)</label>
+<input type="number" id="loanAmount" placeholder="مثلاً 5000000">
+
+<label>تعداد ماه</label>
+<input type="number" id="months" placeholder="6 الی 15" min="6" max="15">
+
+<button onclick="calculateInstallment()">محاسبه قسط</button>
+<button onclick="printPage()" style="margin-top:10px; background:#4CAF50;">چاپ جدول</button>
+
+<div id="result"></div>
+<div id="table"></div>
+<audio id="sound" src="https://www.soundjay.com/button/beep-07.wav"></audio>
+</div>
+
+<script>
+// گرد کردن اعداد و حذف اعشار
+function formatNumber(num){
+  return Math.round(num).toLocaleString('fa-IR').replace(/,/g,'.');
+}
+
+function calculateInstallment(){
+  let loan = parseInt(document.getElementById("loanAmount").value);
+  let months = parseInt(document.getElementById("months").value);
+
+  if(isNaN(loan) || isNaN(months) || loan<=0 || months<6 || months>15){
+    document.getElementById("result").innerText = "لطفاً مقادیر معتبر وارد کنید (تعداد ماه: 6 تا 15).";
+    document.getElementById("table").innerHTML = '';
+    return;
+  }
+
+  // صدای کوتاه
+  document.getElementById("sound").play();
+
+  // تغییر رنگ کارت بر اساس مبلغ وام
+  if(loan>50000000){ document.querySelector(".card").style.border="3px solid red"; }
+  else { document.querySelector(".card").style.border="none"; }
+
+  let fee = Math.round(((months+1)*40*loan)/2400);
+  let total = loan + fee;
+  let installment = Math.round(total/months);
+
+  document.getElementById("result").innerHTML = `<span style="animation: fadeIn 0.5s;">مبلغ هر قسط: ${formatNumber(installment)} تومان</span>`;
+
+  // جدول اقساط
+  let tableHtml = `<table><tr><th>ماه</th><th>مبلغ قسط</th><th>مبلغ باقی‌مانده</th></tr>`;
+  let remaining = total;
+  for(let i=1;i<=months;i++){
+    remaining -= installment;
+    tableHtml += `<tr><td>${i}</td><td>${formatNumber(installment)}</td><td>${formatNumber(Math.max(0,remaining))}</td></tr>`;
+  }
+  tableHtml += `</table>`;
+  document.getElementById("table").innerHTML = tableHtml;
+}
+
+// چاپ جدول و نتیجه
+function printPage(){
+  let printContents = document.querySelector(".card").innerHTML;
+  let originalContents = document.body.innerHTML;
+  document.body.innerHTML = printContents;
+  window.print();
+  document.body.innerHTML = originalContents;
+}
+</script>
+
+<style>
+@keyframes fadeIn{ from{opacity:0;} to{opacity:1;} }
+</style>
+
+</body>
+</html>
